@@ -70,6 +70,7 @@ class LandingController extends Controller
                                 'id_batch_pendaftaran',
                                 $batch->uid
                             )
+                            ->whereNotIn('status_pendaftaran', ['rejected', 'draft'])
                             ->count()
                         : 0;
 
@@ -78,9 +79,14 @@ class LandingController extends Controller
                         (int) ($batch->kuota ?? 0) - $jumlahBatch
                     );
 
+                    $today = now()->toDateString();
+                    $withinWindow = (empty($batch->tanggal_buka) || $today >= $batch->tanggal_buka)
+                        && (empty($batch->tanggal_tutup) || $today <= $batch->tanggal_tutup);
+
                     $landingInfo['is_open'] =
                         (int) ($batch->is_active ?? 0) === 1
-                        && $landingInfo['sisa_kuota'] > 0;
+                        && $landingInfo['sisa_kuota'] > 0
+                        && $withinWindow;
                 }
 
                 $landingInfo['batch_list'] =
@@ -91,7 +97,7 @@ class LandingController extends Controller
                         ->get();
             }
         } catch (\Throwable $e) {
-            // Landing page tetap bisa dibuka ketika database belum siap.
+            report($e);
         }
 
         return view('landing', compact('landingInfo'));

@@ -135,9 +135,16 @@ class AdminController extends Controller
             ];
         })->values();
         $batch = DB::table('batch_pendaftaran')
+            ->where('is_active', 1)
+            ->orderByDesc('tanggal_buka')
             ->orderByDesc('uid')
-            ->first();
+            ->first()
+            ?? DB::table('batch_pendaftaran')
+                ->orderByDesc('uid')
+                ->first();
+
         $jumlahPerBatch = DB::table('pendaftaran')
+            ->whereNotIn('status_pendaftaran', ['rejected', 'draft'])
             ->select('id_batch_pendaftaran', DB::raw('COUNT(*) as total_pendaftar'))
             ->groupBy('id_batch_pendaftaran');
 
@@ -278,9 +285,11 @@ class AdminController extends Controller
             }
 
             if (
-                strtolower(
-                    trim((string) $pendaftaran->status_pendaftaran)
-                ) !== 'pending'
+                !in_array(
+                    strtolower(trim((string) $pendaftaran->status_pendaftaran)),
+                    ['pending', 'proses'],
+                    true
+                )
             ) {
                 return [
                     'status' => 422,
@@ -379,12 +388,16 @@ class AdminController extends Controller
                 }
 
                 if (
-                    strtolower(
-                        trim(
-                            (string) $pendaftaran
-                                ->status_pendaftaran
-                        )
-                    ) !== 'pending'
+                    !in_array(
+                        strtolower(
+                            trim(
+                                (string) $pendaftaran
+                                    ->status_pendaftaran
+                            )
+                        ),
+                        ['pending', 'proses'],
+                        true
+                    )
                 ) {
                     return [
                         'status' => 422,
@@ -498,7 +511,7 @@ class AdminController extends Controller
             abort(404, 'Data pendaftaran tidak ditemukan.');
         }
 
-        if ($pendaftaran->status_pendaftaran !== 'approved') {
+        if (strtolower(trim((string) $pendaftaran->status_pendaftaran)) !== 'approved') {
             abort(403, 'Invoice hanya tersedia setelah pendaftar diloloskan.');
         }
 
@@ -532,14 +545,14 @@ class AdminController extends Controller
         $this->checkAdmin();
 
         $validated = $request->validate([
-            'diskon' => 'nullable|numeric|min:0',
+            'diskon' => 'nullable|numeric|min:0|max:999999999999',
             'admin_pembuat' => 'nullable|string|max:255',
             'status_tagihan' => 'nullable|in:pending',
             'items' => 'required|array|min:1',
             'items.*.nama_komponen'
             => 'required|string|max:255',
-            'items.*.qty' => 'required|numeric|min:1',
-            'items.*.nominal' => 'required|numeric|min:0',
+            'items.*.qty' => 'required|numeric|min:1|max:1000',
+            'items.*.nominal' => 'required|numeric|min:0|max:999999999999',
         ]);
 
         $subtotalTagihan = 0;
@@ -551,7 +564,10 @@ class AdminController extends Controller
             $subtotalTagihan += $qty * $nominal;
         }
 
-        $diskon = (float) ($validated['diskon'] ?? 0);
+        $diskon = min(
+            $subtotalTagihan,
+            max(0, (float) ($validated['diskon'] ?? 0))
+        );
         $totalTagihan = max(
             0,
             $subtotalTagihan - $diskon
@@ -599,8 +615,8 @@ class AdminController extends Controller
                     ->lockForUpdate()
                     ->first();
 
-                if (
-                    $existingTagihan
+                $hasApproverColumn = Schema::hasColumn('tagihan', 'disetujui_oleh');
+                $isExistingFinal = $existingTagihan
                     && in_array(
                         strtolower(
                             trim(
@@ -611,7 +627,9 @@ class AdminController extends Controller
                         ['valid', 'terbit', 'approved'],
                         true
                     )
-                ) {
+                    && (!$hasApproverColumn || trim((string) ($existingTagihan->disetujui_oleh ?? '')) !== '');
+
+                if ($isExistingFinal) {
                     return [
                         'status' => 403,
                         'payload' => [
@@ -621,15 +639,17 @@ class AdminController extends Controller
                     ];
                 }
 
-                $nomorTagihan = 'INV-'
-                    . now()->format('Ymd')
-                    . '-'
-                    . str_pad(
-                        (string) $uid,
-                        5,
-                        '0',
-                        STR_PAD_LEFT
-                    );
+                $nomorTagihan = ($existingTagihan && !empty($existingTagihan->nomor_tagihan))
+                    ? $existingTagihan->nomor_tagihan
+                    : 'INV-'
+                        . now()->format('Ymd')
+                        . '-'
+                        . str_pad(
+                            (string) $uid,
+                            5,
+                            '0',
+                            STR_PAD_LEFT
+                        );
 
                 $dataTagihan = [
                     'uid_pendaftaran' => $uid,

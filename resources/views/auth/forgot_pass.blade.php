@@ -756,7 +756,7 @@
         @endif
 
         @if ($errors->any())
-            showToast('⚠️ Email tidak ditemukan, coba lagi.');
+            showToast(@js('⚠️ ' . $errors->first()), 4500);
         @endif
     </script>
 

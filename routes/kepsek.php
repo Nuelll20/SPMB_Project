@@ -11,6 +11,7 @@ Route::middleware('kepsek.session')->group(function () {
         ->name('kepsek.staf.store');
 
     Route::post('/kepsek/invoice/{uid}/approve', [KepsekController::class, 'approveInvoice'])
+        ->whereNumber('uid')
         ->name('kepsek.invoice.approve');
 
     Route::get('/kepsek/laporan-siswa/cetak', [KepsekController::class, 'printStudentReport'])

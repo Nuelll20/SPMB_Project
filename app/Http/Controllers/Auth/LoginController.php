@@ -70,6 +70,7 @@ class LoginController extends Controller
             }
 
             $request->session()->regenerate();
+            $request->session()->forget(['uid_orangtua']);
 
             $request->session()->put([
                 'staff_login' => true,
@@ -95,9 +96,14 @@ class LoginController extends Controller
                 $user->password
             )
         ) {
-            Auth::login($user);
+            Auth::login($user, $request->boolean('remember'));
 
             $request->session()->regenerate();
+            $request->session()->forget([
+                'staff_login',
+                'login_id',
+                'uid_user',
+            ]);
 
             $request->session()->put([
                 'role' => 'user',

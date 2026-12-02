@@ -35,16 +35,15 @@ class FormOrtuController extends Controller
 
         $validated = $request->validate([
             'pendidikan' => 'required|string|max:100',
-            'penghasilan' => 'required|numeric',
-            'nomor_telepon' => 'required|string|min:10|max:15',
+            'penghasilan' => 'required|numeric|min:0|max:999999999999',
+            'nomor_telepon' => ['required', 'string', 'regex:/^[0-9]{10,15}$/'],
             'unit_sekolah' => 'required|string|max:100',
             'alamat' => 'required|string|min:5|max:250',
         ], [
             'pendidikan.required' => 'Pendidikan terakhir wajib dipilih.',
             'penghasilan.required' => 'Rentang penghasilan wajib dipilih.',
             'nomor_telepon.required' => 'Nomor telepon wajib diisi.',
-            'nomor_telepon.min' => 'Nomor telepon minimal 10 digit.',
-            'nomor_telepon.max' => 'Nomor telepon maksimal 15 digit.',
+            'nomor_telepon.regex' => 'Nomor telepon wajib berupa 10–15 digit angka.',
             'unit_sekolah.required' => 'Unit sekolah tujuan wajib dipilih.',
             'alamat.required' => 'Alamat wajib diisi.',
             'alamat.min' => 'Alamat minimal 5 karakter.',

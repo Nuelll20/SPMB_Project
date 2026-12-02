@@ -878,7 +878,7 @@
                     <div class="header-left">
                         <img src="{{ asset('img/E-Kanisius 1.png') }}" alt="E-Kanisius Logo"
                             style="width:85px; height:auto; object-fit:contain; flex-shrink:0;"
-                            onerror="this.style.display='none'; document.getElementById('fallback-logo').style.display='flex';">
+                            onerror="this.style.display='none';">
                         <div class="header-title-block">
                             <h2>YAYASAN KANISIUS</h2>
                             <p>Sistem Admisi Terintegrasi</p>
@@ -1046,39 +1046,49 @@
             const adminRows = document.querySelectorAll('.admin-item-row');
             const documentTableBody = document.getElementById('viewInvoiceTableBody');
 
+            function escapeInvoiceHtml(val) {
+                return String(val ?? '')
+                    .replaceAll('&', '&amp;')
+                    .replaceAll('<', '&lt;')
+                    .replaceAll('>', '&gt;')
+                    .replaceAll('"', '&quot;')
+                    .replaceAll("'", '&#039;');
+            }
+
             documentTableBody.innerHTML = '';
 
             adminRows.forEach(row => {
                 const namaKomponen = row.querySelector('.in-item-nama').value || 'Komponen Biaya Baru';
-                const qty = parseFloat(row.querySelector('.in-item-qty').value) || 0;
-                const harga = parseFloat(row.querySelector('.in-item-harga').value) || 0;
+                const qty = Math.max(0, parseFloat(row.querySelector('.in-item-qty').value) || 0);
+                const harga = Math.max(0, parseFloat(row.querySelector('.in-item-harga').value) || 0);
 
                 const rowTotal = qty * harga;
                 subtotal += rowTotal;
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
-                    <td>${namaKomponen}</td>
+                    <td>${escapeInvoiceHtml(namaKomponen)}</td>
                     <td class="text-center">${qty}</td>
                     <td class="text-right">Rp ${rowTotal.toLocaleString('id-ID')}</td>
                 `;
                 documentTableBody.appendChild(tr);
             });
 
-            const totalAkhir = subtotal - diskon;
+            const safeDiskon = Math.max(0, Math.min(subtotal, diskon));
+            const totalAkhir = Math.max(0, subtotal - safeDiskon);
 
             document.getElementById('viewSubtotal').textContent = 'Rp ' + subtotal.toLocaleString('id-ID');
-            document.getElementById('viewDiskon').textContent = '- Rp ' + diskon.toLocaleString('id-ID');
+            document.getElementById('viewDiskon').textContent = '- Rp ' + safeDiskon.toLocaleString('id-ID');
             document.getElementById('viewTotalAkhir').textContent = 'Rp ' + totalAkhir.toLocaleString('id-ID');
             document.getElementById('viewTotalStep').textContent = 'Rp ' + totalAkhir.toLocaleString('id-ID');
 
             const statusBadge = document.getElementById('viewStatusBadge');
             if (status === 'valid') {
                 statusBadge.className = 'status-badge-document valid-mode';
-                statusBadge.innerHTML = `<i class="fa-solid fa-circle-check" style="font-size: 16px;"></i> STATUS PEMBAYARAN: SAH / LUNAS TERVERIFIKASI ADMIN SAKTI`;
+                statusBadge.innerHTML = `<i class="fa-solid fa-circle-check" style="font-size: 16px;"></i> STATUS INVOICE: SAH / TERBIT TERVERIFIKASI KEPALA SEKOLAH`;
             } else {
                 statusBadge.className = 'status-badge-document pending-mode';
-                statusBadge.innerHTML = `<i class="fa-solid fa-wallet" style="font-size: 16px;"></i> STATUS PEMBAYARAN: PENDING / MENUNGGU KONFIRMASI TRANSFER`;
+                statusBadge.innerHTML = `<i class="fa-solid fa-wallet" style="font-size: 16px;"></i> STATUS INVOICE: DRAFT / MENUNGGU PERSETUJUAN KEPALA SEKOLAH`;
             }
         }
 
@@ -1150,8 +1160,19 @@
                 return;
             }
 
+            if (items.some(item => item.qty < 1 || item.nominal < 0)) {
+                showToast('❌ Qty minimal 1 dan nominal tidak boleh negatif.');
+                return;
+            }
+
+            const diskonValue = parseFloat(document.getElementById('inDiskon').value) || 0;
+            if (diskonValue < 0) {
+                showToast('❌ Diskon tidak boleh bernilai negatif.');
+                return;
+            }
+
             const payload = {
-                diskon: parseFloat(document.getElementById('inDiskon').value) || 0,
+                diskon: diskonValue,
                 admin_pembuat: document.getElementById('inAdminPembuat').value || 'Admin',
                 status_tagihan: 'pending',
                 items: items
@@ -1169,7 +1190,7 @@
                 body: JSON.stringify(payload)
             })
                 .then(async response => {
-                    const data = await response.json();
+                    const data = await response.json().catch(() => ({}));
 
                     if (!response.ok || !data.success) {
                         throw new Error(data.message || 'Tagihan gagal disimpan.');

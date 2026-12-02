@@ -115,14 +115,14 @@ class KepsekController extends Controller
         $validated = $request->validate([
             'catatan_kepsek'
             => ['nullable', 'string', 'max:255'],
-            'diskon' => ['nullable', 'numeric', 'min:0'],
+            'diskon' => ['nullable', 'numeric', 'min:0', 'max:999999999999'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.nama_komponen'
             => ['required', 'string', 'max:255'],
             'items.*.qty'
-            => ['required', 'numeric', 'min:1'],
+            => ['required', 'numeric', 'min:1', 'max:1000'],
             'items.*.nominal'
-            => ['required', 'numeric', 'min:0'],
+            => ['required', 'numeric', 'min:0', 'max:999999999999'],
         ]);
 
         if (!Schema::hasTable('tagihan')) {
@@ -149,7 +149,10 @@ class KepsekController extends Controller
             $subtotalTagihan += $qty * $nominal;
         }
 
-        $diskon = (float) ($validated['diskon'] ?? 0);
+        $diskon = min(
+            $subtotalTagihan,
+            max(0, (float) ($validated['diskon'] ?? 0))
+        );
         $totalTagihan = max(
             0,
             $subtotalTagihan - $diskon
@@ -176,12 +179,17 @@ class KepsekController extends Controller
                     trim((string) $tagihan->status_tagihan)
                 );
 
+                $hasApproverColumn = Schema::hasColumn('tagihan', 'disetujui_oleh');
+                $alreadyApprovedByKepsek = !$hasApproverColumn
+                    || trim((string) ($tagihan->disetujui_oleh ?? '')) !== '';
+
                 if (
                     in_array(
                         $statusTagihan,
                         ['valid', 'terbit', 'approved'],
                         true
                     )
+                    && $alreadyApprovedByKepsek
                 ) {
                     return [
                         'status' => 409,
@@ -192,7 +200,14 @@ class KepsekController extends Controller
                     ];
                 }
 
-                if ($statusTagihan !== 'pending') {
+                $isApprovable = $statusTagihan === ''
+                    || $statusTagihan === 'pending'
+                    || (
+                        in_array($statusTagihan, ['valid', 'terbit', 'approved'], true)
+                        && !$alreadyApprovedByKepsek
+                    );
+
+                if (!$isApprovable) {
                     return [
                         'status' => 422,
                         'payload' => [
@@ -335,6 +350,7 @@ class KepsekController extends Controller
                         'id_batch_pendaftaran',
                         $activeBatch->uid
                     )
+                    ->whereNotIn('status_pendaftaran', ['rejected', 'draft'])
                     ->count();
             }
         }
@@ -399,7 +415,7 @@ class KepsekController extends Controller
     {
         $days = collect(range(6, 0))->map(function ($offset) {
             return Carbon::today()->subDays($offset);
-        })->push(Carbon::today());
+        });
 
         $counts = [];
 

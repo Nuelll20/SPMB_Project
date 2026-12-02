@@ -15,15 +15,24 @@
             --blue: #004AAD;
             --gold: #f5c400;
             --gold-dark: #c9a200;
+            --gold-light: #fef9e7;
+            --gold-border: rgba(245, 196, 0, 0.35);
             --bg: #f0f2f8;
             --surface: #ffffff;
             --surface2: #f4f6fb;
             --border: #e0e4ef;
             --text: #1a1f36;
+            --text-dark: #1a1f36;
+            --text-gray: #64748b;
             --muted: #7b82a0;
             --green: #16a34a;
             --red: #dc2626;
             --radius: 14px;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
         }
 
         * {
@@ -634,18 +643,23 @@
 
                 <nav class="topbar-nav">
                     <a class="nav-link" href="{{ route('dashboard') }}">
-                         Dashboard
+                        Dashboard
                     </a>
                     <a class="nav-link" href="{{ route('riwayat') }}">
-                        Riwayat 
+                        Riwayat
                     </a>
-                    <a class="nav-link" href="{{ route('pusat_bantuan') }}"> Pusat Bantuan</a>
+                    <a class="nav-link active" href="{{ route('profil.ortu') }}">
+                        Profil Orang Tua <span class="nav-dot"></span>
+                    </a>
+                    <a class="nav-link" href="{{ route('pusat_bantuan') }}">
+                        Pusat Bantuan
+                    </a>
                 </nav>
 
                 <div class="topbar-right">
                     <div class="user-info">
                         <div class="user-name">{{ auth()->user()->name ?? 'Orang Tua' }}</div>
-                        <div class="user-branch">Cabang Global</div>
+                        <div class="user-branch">{{ $orangTua->unit_sekolah ?? 'Unit Kanisius' }}</div>
                     </div>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                         @csrf
@@ -766,7 +780,7 @@
                 <!-- Alamat Domisili Sesuai KTP -->
                 <div class="form-group required">
                     <label class="form-label">Alamat Domisili Sesuai KTP</label>
-                    <textarea name="alamat" id="alamat" class="form-control" placeholder="Masukkan alamat lengkap..." required>{{ old('alamat', $orangTua->alamat ?? '') }}</textarea>
+                    <textarea name="alamat" id="alamat" class="form-control" maxlength="250" placeholder="Masukkan alamat lengkap (minimal 5 karakter)..." required>{{ old('alamat', $orangTua->alamat ?? '') }}</textarea>
                 </div>
 
                 <div class="submit-container">
@@ -866,12 +880,18 @@
 
             form.addEventListener("submit", function (event) {
                 let isFormValid = true;
+                let errorMessage = "Mohon periksa kembali. Seluruh bidang data bertanda bintang (*) wajib diisi sebelum melanjutkan.";
                 const requiredFields = form.querySelectorAll("[required]");
 
                 requiredFields.forEach(field => {
                     if (field.id === "nomor_telepon" && (field.value.length < 10 || field.value.length > 15)) {
                         isFormValid = false;
                         field.classList.add("input-error");
+                        errorMessage = "Nomor telepon wajib berisi 10 hingga 15 digit angka.";
+                    } else if (field.id === "alamat" && field.value.trim().length < 5) {
+                        isFormValid = false;
+                        field.classList.add("input-error");
+                        errorMessage = "Alamat domisili wajib diisi minimal 5 karakter.";
                     } else if (!field.value || field.value.trim() === "") {
                         isFormValid = false;
                         field.classList.add("input-error");
@@ -882,6 +902,8 @@
 
                 if (!isFormValid) {
                     event.preventDefault();
+                    const modalDesc = modal.querySelector('.modal-desc');
+                    if (modalDesc) modalDesc.textContent = errorMessage;
                     modal.classList.add("show");
                     return;
                 }

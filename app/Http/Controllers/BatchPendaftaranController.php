@@ -29,7 +29,7 @@ class BatchPendaftaranController extends Controller
                 'date',
                 'after_or_equal:tanggal_buka',
             ],
-            'kuota' => 'required|integer|min:1',
+            'kuota' => 'required|integer|min:1|max:100000',
             'is_active' => 'required|in:0,1',
         ]);
 
@@ -63,6 +63,7 @@ class BatchPendaftaranController extends Controller
                 if ($existingBatch !== null) {
                     $jumlahPendaftar = DB::table('pendaftaran')
                         ->where('id_batch_pendaftaran', $batchId)
+                        ->whereNotIn('status_pendaftaran', ['rejected', 'draft'])
                         ->count();
 
                     if (
@@ -100,7 +101,6 @@ class BatchPendaftaranController extends Controller
                     'tanggal_tutup' => $validated['tanggal_tutup'],
                     'kuota' => $validated['kuota'],
                     'is_active' => $isActive,
-                    'dibuat_oleh' => session('email') ?? 'Admin',
                 ];
 
                 if ($existingBatch !== null) {
@@ -111,7 +111,8 @@ class BatchPendaftaranController extends Controller
                     $message = 'Batch berhasil diperbarui.';
                 } else {
                     $data['cabang'] = 'Cabang Global';
-                    $data['created_at'] = now();
+                    $data['dibuat_oleh'] = session('email') ?? 'Admin';
+                    $data['created_at'] = now()->toDateString();
 
                     $batchId = DB::table('batch_pendaftaran')
                         ->insertGetId($data);
@@ -121,6 +122,7 @@ class BatchPendaftaranController extends Controller
 
                 $totalPendaftar = DB::table('pendaftaran')
                     ->where('id_batch_pendaftaran', $batchId)
+                    ->whereNotIn('status_pendaftaran', ['rejected', 'draft'])
                     ->count();
 
                 $sisaKuota = max(

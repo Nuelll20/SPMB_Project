@@ -101,7 +101,7 @@ class PameranSeeder extends Seeder
                 'nama' => 'Budi Santoso (Demo)',
                 'no_telp' => '081234567890',
                 'alamat' => 'Jl. Pendidikan No. 10, Yogyakarta',
-                'gaji' => 6500000,
+                'gaji' => 7500000,
                 'pendidikan' => 'S1',
                 'unit_sekolah' => 'SD Kanisius',
                 'jumlah_anak' => 2,

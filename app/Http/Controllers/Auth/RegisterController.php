@@ -37,12 +37,12 @@ class RegisterController extends Controller
                             ->exists()
                     ) {
                         $fail(
-                            'Email tersebut sudah digunakan oleh akun staf.'
+                            'Email tersebut sudah terdaftar.'
                         );
                     }
                 },
             ],
-            'password' => 'required|min:8|confirmed',
+            'password' => 'required|string|min:8|max:72|confirmed',
         ]);
 
         $email = Str::lower(

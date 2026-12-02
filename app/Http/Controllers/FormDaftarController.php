@@ -6,6 +6,7 @@ use App\Services\OrangTuaResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -13,7 +14,7 @@ use Throwable;
 
 class FormDaftarController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $orangTua = app(OrangTuaResolver::class)->current();
 
@@ -22,15 +23,16 @@ class FormDaftarController extends Controller
                 ->with('warning', 'Lengkapi profil orang tua terlebih dahulu.');
         }
 
+        $requestedSiswaUid = $request->integer('siswa');
 
-        $draft = DB::table('calon_siswa as cs')
+        $draftQuery = DB::table('calon_siswa as cs')
             ->leftJoin('pendaftaran as p', 'p.calon_siswa_id', '=', 'cs.uid')
             ->where('cs.uid_orangtua', $orangTua->uid)
             ->where(function ($query) {
                 $query->where('cs.status', 'draft')
                     ->orWhere(function ($subQuery) {
                         $subQuery->where('p.status_pendaftaran', 'rejected')
-                            ->where('p.jenis_penolakan', 'berkas');
+                            ->whereIn('p.jenis_penolakan', ['berkas', 'batch_penuh']);
                     });
             })
             ->select(
@@ -38,9 +40,17 @@ class FormDaftarController extends Controller
                 'p.uid as pendaftaran_uid',
                 'p.alasan_penolakan',
                 'p.jenis_penolakan'
-            )
-            ->orderByDesc('cs.uid')
-            ->first();
+            );
+
+        if ($requestedSiswaUid > 0) {
+            $draft = (clone $draftQuery)
+                ->where('cs.uid', $requestedSiswaUid)
+                ->first();
+        } else {
+            $draft = $draftQuery
+                ->orderByDesc('cs.uid')
+                ->first();
+        }
 
         $berkas = collect();
 
@@ -51,7 +61,13 @@ class FormDaftarController extends Controller
                 ->keyBy('jenis_berkas');
         }
 
-        return view('dashboard_user.form_daftar', compact('draft', 'berkas', 'orangTua'));
+        $batchAktif = DB::table('batch_pendaftaran')
+            ->where('is_active', 1)
+            ->orderByDesc('tanggal_buka')
+            ->orderByDesc('uid')
+            ->first();
+
+        return view('dashboard_user.form_daftar', compact('draft', 'berkas', 'orangTua', 'batchAktif'));
     }
 
     public function store(Request $request)
@@ -60,7 +76,7 @@ class FormDaftarController extends Controller
             // Anak pertama
             'nama_lengkap' => 'required|string|min:3|max:255',
             'nik' => 'required|digits:16',
-            'tanggal_lahir' => 'required|date',
+            'tanggal_lahir' => 'required|date|before_or_equal:today',
             'gol_darah' => 'nullable|string|max:3',
             'agama' => 'required|string|max:50',
             'alamat' => 'required|string|min:5|max:250',
@@ -84,7 +100,7 @@ class FormDaftarController extends Controller
             'anak.*.nik'
             => 'required|digits:16',
             'anak.*.tanggal_lahir'
-            => 'required|date',
+            => 'required|date|before_or_equal:today',
             'anak.*.gol_darah'
             => 'nullable|string|max:3',
             'anak.*.agama'
@@ -176,10 +192,17 @@ class FormDaftarController extends Controller
                         && ($existing->jenis_penolakan ?? null)
                         === 'berkas';
 
+                    $isDaftarUlangBatchPenuh = $existing
+                        && ($existing->status_pendaftaran ?? null)
+                        === 'rejected'
+                        && ($existing->jenis_penolakan ?? null)
+                        === 'batch_penuh';
+
                     if (
                         $existing
                         && !$isDraft
                         && !$isRevisiBerkas
+                        && !$isDaftarUlangBatchPenuh
                     ) {
                         throw ValidationException::withMessages([
                             $this->fieldKey($anak, 'nik')
@@ -205,6 +228,7 @@ class FormDaftarController extends Controller
                                 'id_batch_pendaftaran',
                                 $batchId
                             )
+                            ->whereNotIn('status_pendaftaran', ['rejected', 'draft'])
                             ->count();
 
                         $batchPenuh = $jumlahPendaftar
@@ -221,11 +245,12 @@ class FormDaftarController extends Controller
                         'tanggal_lahir' => $anak['tanggal_lahir'],
                         'golongan_darah'
                         => $anak['gol_darah'] ?? null,
-                        'agama' => $anak['agama'],
+                        'agama' => strtolower(trim((string) $anak['agama'])),
                         'alamat' => $anak['alamat'],
                         'tempat_lahir' => $anak['tempat_lahir'],
                         'uid_orangtua' => $orangTua->uid,
                         'status' => $statusPendaftaran,
+                        'updated_at' => now(),
                     ];
 
                     if ($existing) {
@@ -235,6 +260,8 @@ class FormDaftarController extends Controller
 
                         $uidCalonSiswa = (int) $existing->uid;
                     } else {
+                        $dataCalonSiswa['created_at'] = now();
+
                         $uidCalonSiswa = DB::table(
                             'calon_siswa'
                         )->insertGetId($dataCalonSiswa);
@@ -283,6 +310,10 @@ class FormDaftarController extends Controller
                             : now()->toDateString(),
                         'calon_siswa_id' => $uidCalonSiswa,
                     ];
+
+                    if (Schema::hasColumn('pendaftaran', 'tanggal_verifikasi')) {
+                        $dataPendaftaran['tanggal_verifikasi'] = null;
+                    }
 
                     if (
                         $existing
@@ -392,7 +423,7 @@ class FormDaftarController extends Controller
     private function validasiSuratBaptis(Request $request, array $daftarAnak): void
     {
         foreach ($daftarAnak as $anak) {
-            if (($anak['agama'] ?? null) !== 'katolik') {
+            if (strtolower(trim((string) ($anak['agama'] ?? ''))) !== 'katolik') {
                 continue;
             }
 
@@ -454,28 +485,14 @@ class FormDaftarController extends Controller
 
             $file = $request->file($fieldName);
             $extension = strtolower(
-                $file->getClientOriginalExtension()
-            );
-
-            $namaFileSlug = Str::slug(
-                $namaAnak ?? 'calon-siswa'
-            );
-
-            $nikFileSlug = preg_replace(
-                '/\D/',
-                '',
-                $nikAnak ?? 'tanpa-nik'
+                $file->extension() ?: $file->getClientOriginalExtension()
             );
 
             $fileName = Str::slug($jenisBerkas)
                 . '-'
-                . $namaFileSlug
-                . '-'
-                . $nikFileSlug
-                . '-'
                 . now()->format('YmdHis')
                 . '-'
-                . Str::random(6)
+                . Str::random(8)
                 . '.'
                 . $extension;
 
@@ -523,21 +540,16 @@ class FormDaftarController extends Controller
         ?string $namaAnak = null,
         ?string $nikAnak = null
     ): string {
-        $user = Auth::user();
+        $userId = Auth::id() ?? 'guest';
 
-        $userId = $user->id ?? 'guest';
-        $userName = Str::slug($user->name ?? 'user');
-
-        $namaFolder = Str::slug($namaAnak ?? 'calon-siswa');
-        $nikFolder = preg_replace('/\D/', '', $nikAnak ?? 'tanpa-nik');
-
-        return "berkas/{$userId}-{$userName}/{$namaFolder}-{$nikFolder}/pendaftaran-{$uidPendaftaran}";
+        return "berkas/u{$userId}/p{$uidPendaftaran}";
     }
 
     private function getBatchAktif(): object
     {
         $batch = DB::table('batch_pendaftaran')
             ->where('is_active', 1)
+            ->orderByDesc('tanggal_buka')
             ->orderByDesc('uid')
             ->lockForUpdate()
             ->first();
@@ -546,6 +558,18 @@ class FormDaftarController extends Controller
             throw ValidationException::withMessages([
                 'batch_pendaftaran'
                 => 'Batch pendaftaran aktif belum tersedia.',
+            ]);
+        }
+
+        $today = now()->toDateString();
+
+        if (
+            (!empty($batch->tanggal_buka) && $today < $batch->tanggal_buka)
+            || (!empty($batch->tanggal_tutup) && $today > $batch->tanggal_tutup)
+        ) {
+            throw ValidationException::withMessages([
+                'batch_pendaftaran'
+                => 'Periode batch pendaftaran aktif saat ini belum dibuka atau sudah berakhir.',
             ]);
         }
 

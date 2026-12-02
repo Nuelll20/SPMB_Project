@@ -72,6 +72,8 @@ class RiwayatController extends Controller
             ? 'pendaftaran.updated_at as pendaftaran_updated_at'
             : DB::raw('NULL as pendaftaran_updated_at');
 
+        $hasDisetujuiOleh = $hasTagihan && Schema::hasColumn('tagihan', 'disetujui_oleh');
+
         if ($hasTagihan) {
             $select = array_merge($select, [
                 'tagihan.uid as tagihan_uid',
@@ -82,6 +84,9 @@ class RiwayatController extends Controller
                 'tagihan.status_tagihan',
                 'tagihan.tanggal_tagihan',
                 'tagihan.dibuat_oleh as tagihan_dibuat_oleh',
+                $hasDisetujuiOleh
+                    ? 'tagihan.disetujui_oleh as tagihan_disetujui_oleh'
+                    : DB::raw('NULL as tagihan_disetujui_oleh'),
             ]);
         } else {
             $select = array_merge($select, [
@@ -93,6 +98,7 @@ class RiwayatController extends Controller
                 DB::raw('NULL as status_tagihan'),
                 DB::raw('NULL as tanggal_tagihan'),
                 DB::raw('NULL as tagihan_dibuat_oleh'),
+                DB::raw('NULL as tagihan_disetujui_oleh'),
             ]);
         }
 
@@ -110,7 +116,19 @@ class RiwayatController extends Controller
         }
 
         if ($request->filled('status')) {
-            $query->where('pendaftaran.status_pendaftaran', $request->status);
+            $filterStatus = strtolower(trim((string) $request->status));
+
+            if (in_array($filterStatus, ['pending', 'proses'], true)) {
+                $query->whereIn(
+                    DB::raw('COALESCE(pendaftaran.status_pendaftaran, calon_siswa.status)'),
+                    ['pending', 'proses']
+                );
+            } else {
+                $query->where(
+                    DB::raw('COALESCE(pendaftaran.status_pendaftaran, calon_siswa.status)'),
+                    $filterStatus
+                );
+            }
         }
 
         if ($request->filled('q')) {
@@ -129,7 +147,7 @@ class RiwayatController extends Controller
             ->orderByDesc('pendaftaran.uid')
             ->orderByDesc('calon_siswa.uid')
             ->get()
-            ->map(function ($siswa) {
+            ->map(function ($siswa) use ($hasDisetujuiOleh) {
                 $status = strtolower(trim($siswa->status_pendaftaran ?? $siswa->status ?? 'pending'));
 
                 if (in_array($status, ['approved', 'accepted', 'diterima'])) {
@@ -153,7 +171,16 @@ class RiwayatController extends Controller
                 $siswa->nama_batch_final = $siswa->nama_batch ?? 'Tanpa Batch';
                 $siswa->tanggal_submit_final = $siswa->tanggal_daftar ?? $siswa->created_at ?? null;
                 $siswa->tanggal_verifikasi_final = $siswa->tanggal_verifikasi ?? null;
-                $siswa->total_tagihan_final = (float) ($siswa->total_tagihan ?? 0);
+                $invoiceFinal = in_array(
+                    strtolower(trim((string) ($siswa->status_tagihan ?? ''))),
+                    ['valid', 'terbit', 'approved'],
+                    true
+                ) && (!$hasDisetujuiOleh || trim((string) ($siswa->tagihan_disetujui_oleh ?? '')) !== '');
+
+                $siswa->invoice_final = $invoiceFinal;
+                $siswa->total_tagihan_final = $invoiceFinal
+                    ? (float) ($siswa->total_tagihan ?? 0)
+                    : 0.0;
 
                 return $siswa;
             });
@@ -163,7 +190,7 @@ class RiwayatController extends Controller
             'approved' => $dataSiswa->where('status_norm', 'approved')->count(),
             'rejected' => $dataSiswa->where('status_norm', 'rejected')->count(),
             'proses' => $dataSiswa->filter(fn($item) => in_array($item->status_norm, ['pending', 'proses']))->count(),
-            'total_tagihan' => $dataSiswa->where('status_norm', 'approved')->sum('total_tagihan_final'),
+            'total_tagihan' => $dataSiswa->where('status_norm', 'approved')->where('invoice_final', true)->sum('total_tagihan_final'),
         ];
 
         $batchList = Schema::hasTable('batch_pendaftaran')
@@ -173,6 +200,6 @@ class RiwayatController extends Controller
                 ->get()
             : collect();
 
-        return view('dashboard_user.riwayat', compact('dataSiswa', 'summary', 'batchList'));
+        return view('dashboard_user.riwayat', compact('dataSiswa', 'summary', 'batchList', 'orangTua'));
     }
 }

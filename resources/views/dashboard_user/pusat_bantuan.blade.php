@@ -556,7 +556,7 @@
                         <div class="brand-title">SAKTI PORTAL</div>
                         <div class="brand-meta">
                             <span class="badge-parent"><i class="fa-solid fa-shield-halved"></i> Parent</span>
-                            <span class="uid-text">UID-{{ str_pad(auth()->id() ?? 0, 4, '0', STR_PAD_LEFT) }}</span>
+                            <span class="uid-text">UID-{{ auth()->id() ?? 'parent' }}</span>
                         </div>
                     </div>
                 </div>
@@ -567,6 +567,9 @@
                     </a>
                     <a class="nav-link" href="{{ route('riwayat') }}">
                          Riwayat 
+                    </a>
+                    <a class="nav-link" href="{{ route('profil.ortu') }}">
+                         Profil Orang Tua
                     </a>
                     <a class="nav-link active" href="{{ route('pusat_bantuan') }}">
                          Pusat Bantuan<span class="nav-dot"></span>
@@ -608,7 +611,7 @@
                             <div class="faq-card">
                                 <div class="faq-question">Bagaimana cara mengganti unit sekolah pendaftaran?</div>
                                 <div class="faq-answer">
-                                    Jika pendaftaran masih berupa Draft, Anda dapat menghapusnya dan memulai baru. Jika sudah terkirim, silakan hubungi admin sekolah melalui fitur chat bantuan.
+                                    Anda dapat memperbarui pilihan unit sekolah melalui halaman Profil Orang Tua sebelum mengirimkan pendaftaran. Jika pendaftaran sudah terkirim, silakan hubungi panitia SPMB melalui kontak resmi di sebelah kanan.
                                 </div>
                             </div>
 

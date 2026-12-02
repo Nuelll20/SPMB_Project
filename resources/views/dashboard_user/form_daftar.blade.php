@@ -15,11 +15,15 @@
             --blue: #004AAD;
             --gold: #f5c400;
             --gold-dark: #c9a200;
+            --gold-light: #fef9e7;
+            --gold-border: rgba(245, 196, 0, 0.35);
             --bg: #f0f2f8;
             --surface: #ffffff;
             --surface2: #f4f6fb;
             --border: #e0e4ef;
             --text: #1a1f36;
+            --text-dark: #1a1f36;
+            --text-gray: #64748b;
             --muted: #7b82a0;
             --green: #16a34a;
             --red: #dc2626;
@@ -333,9 +337,13 @@
             position: relative;
         }
 
+        .anak-form-card.has-delete-btn {
+            padding-top: 62px;
+        }
+
         .btn-delete-anak {
             position: absolute;
-            top: 18px;
+            top: 14px;
             left: 28px;
             background: #fee2e2;
             color: #991b1b;
@@ -483,7 +491,10 @@
             transition: all 0.2s;
             width: 100%;
             appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
             cursor: pointer;
+            line-height: 44px;
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b82a0' stroke-width='2.5'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
             background-repeat: no-repeat;
             background-position: right 14px center;
@@ -1035,7 +1046,7 @@
                         <div class="brand-title">SAKTI PORTAL</div>
                         <div class="brand-meta">
                             <span class="badge-parent"><i class="fa-solid fa-shield-halved"></i> Parent</span>
-                            <span class="uid-text">UID-MOCK-parent-001</span>
+                            <span class="uid-text">UID-{{ auth()->id() ?? 'parent' }}</span>
                         </div>
                     </div>
                 </div>
@@ -1047,6 +1058,9 @@
                     <a class="nav-link" href="{{ route('riwayat') }}">
                         Riwayat
                     </a>
+                    <a class="nav-link" href="{{ route('profil.ortu') }}">
+                        Profil Orang Tua
+                    </a>
                     <a class="nav-link" href="{{ route('pusat_bantuan') }}">
                         Pusat Bantuan
                     </a>
@@ -1055,7 +1069,7 @@
                 <div class="topbar-right">
                     <div class="user-info">
                         <div class="user-name">{{ auth()->user()->name ?? 'Orang Tua' }}</div>
-                        <div class="user-branch">Cabang Global</div>
+                        <div class="user-branch">{{ $orangTua->unit_sekolah ?? 'Unit Kanisius' }}</div>
                     </div>
 
                     <!-- FIX LOGOUT: Diubah menggunakan Button pemicu JavaScript POST terstruktur -->
@@ -1098,10 +1112,31 @@
                 {{ session('warning') }}
             </div>
         @endif
+        @if (!empty($draft) && ($draft->jenis_penolakan ?? null) === 'berkas' && !empty($draft->alasan_penolakan))
+            <div style="background:#fff1f2;color:#9f1239;padding:14px 18px;border-radius:12px;border:1px solid #fecdd3;margin-bottom:16px;">
+                <strong><i class="fa-solid fa-triangle-exclamation"></i> Revisi Berkas untuk {{ $draft->nama }}:</strong>
+                <div style="margin-top:6px;">{{ $draft->alasan_penolakan }}</div>
+                @if ($berkas->where('is_valid', 0)->isNotEmpty())
+                    <div style="margin-top:8px;font-size:13px;">
+                        Berkas yang ditandai perlu diperbaiki:
+                        <strong>{{ $berkas->where('is_valid', 0)->pluck('jenis_berkas')->implode(', ') }}</strong>
+                    </div>
+                @endif
+            </div>
+        @endif
+
         <div class="page-header">
             <div>
                 <h1 class="page-title">Formulir Peserta Didik</h1>
-                <p class="page-subtitle">Unit Tujuan: <strong>• 1 Calon Murid</strong></p>
+                <p class="page-subtitle">
+                    Unit Tujuan: <strong>{{ $orangTua->unit_sekolah ?? 'Kanisius' }}</strong>
+                    <span id="anakCountSubtitle" style="font-weight:700;color:var(--navy);">• 1 Calon Murid</span>
+                    @if (!empty($batchAktif))
+                        <span style="display:inline-block;margin-left:8px;padding:3px 10px;border-radius:999px;background:#dcfce7;color:#166534;font-size:12px;font-weight:700;">
+                            {{ $batchAktif->nama_batch }}
+                        </span>
+                    @endif
+                </p>
             </div>
             <div class="header-actions">
                 <button type="button" class="btn btn-outline" id="btnTambahAnak" onclick="tambahAnak(this, event)">
@@ -1363,7 +1398,7 @@
         function showToast(msg, dur = 3000) {
             const t = document.getElementById('toast');
             if (!t) return;
-            t.innerHTML = msg;
+            t.textContent = msg;
             t.classList.add('show');
             clearTimeout(t._timer);
             t._timer = setTimeout(() => t.classList.remove('show'), dur);
@@ -1568,35 +1603,39 @@
             });
         }
 
-        function prepareUploadFields(card, index) {
+        function prepareUploadFields(card, index, resetValues = false) {
             card.querySelectorAll('.upload-item').forEach(item => {
                 const field = item.dataset.field;
                 const input = item.querySelector('input[type="file"]');
                 const previewBtn = item.querySelector('.upload-action-btn[title="Preview"]');
 
-                item.classList.remove('uploaded', 'is-invalid');
-
                 if (input && field) {
-                    input.value = '';
+                    if (resetValues) {
+                        input.value = '';
+                    }
                     input.name = index === 0 ? field : `anak[${index}][${field}]`;
                 }
 
-                if (previewBtn) previewBtn.classList.add('btn-preview-disabled');
+                if (resetValues) {
+                    item.classList.remove('uploaded', 'is-invalid');
+                    if (previewBtn) previewBtn.classList.add('btn-preview-disabled');
+                }
             });
         }
 
         /* ============================================================
-            SIMPAN DRAFT - HANYA DATA ANAK PERTAMA
+            SIMPAN DRAFT - HANYA DATA TEKS ANAK PERTAMA (TANPA UPLOAD FILE)
         ============================================================ */
         function saveDraft(btn, e) {
             if (e) addRipple(btn, e);
 
-            const form = document.getElementById('formPesertaDidik');
             const firstCard = document.querySelector('.anak-form-card');
+            if (!firstCard) return;
 
             const namaField = getField(firstCard, 'nama_lengkap');
             const nikField = getField(firstCard, 'nik');
             const tanggalField = getField(firstCard, 'tanggal_lahir');
+            const golDarahField = getField(firstCard, 'gol_darah');
             const agamaField = getField(firstCard, 'agama');
             const alamatField = getField(firstCard, 'alamat');
             const tempatField = getField(firstCard, 'tempat_lahir');
@@ -1607,10 +1646,20 @@
                 return;
             }
 
-            if (!nikField || !/^\d{16}$/.test(nikField.value) || !tanggalField.value || !agamaField.value || alamatField.value.trim().length < 5 || tempatField.value.trim().length < 3) {
+            if (!nikField || !/^\d{16}$/.test(nikField.value) || !tanggalField?.value || !agamaField?.value || (alamatField?.value.trim().length ?? 0) < 5 || (tempatField?.value.trim().length ?? 0) < 3) {
                 showToast('⚠️ Draft butuh data identitas dasar lengkap, tetapi berkas belum wajib.');
                 return;
             }
+
+            const draftPayload = new FormData();
+            draftPayload.append('_token', '{{ csrf_token() }}');
+            draftPayload.append('nama_lengkap', namaField.value.trim());
+            draftPayload.append('nik', nikField.value.trim());
+            draftPayload.append('tanggal_lahir', tanggalField.value);
+            draftPayload.append('gol_darah', golDarahField ? golDarahField.value : '');
+            draftPayload.append('agama', agamaField.value);
+            draftPayload.append('alamat', alamatField.value.trim());
+            draftPayload.append('tempat_lahir', tempatField.value.trim());
 
             btn.disabled = true;
             btn.textContent = 'Menyimpan...';
@@ -1621,7 +1670,7 @@
                     'X-Requested-With': 'XMLHttpRequest',
                     'Accept': 'application/json'
                 },
-                body: new FormData(form)
+                body: draftPayload
             })
                 .then(async response => {
                     const data = await response.json().catch(() => ({}));
@@ -1683,8 +1732,7 @@
             const formBaru = formPertama.cloneNode(true);
 
             resetFormAnak(formBaru);
-            updateFormAnak(formBaru, indexBaru);
-            prepareUploadFields(formBaru, indexBaru);
+            updateFormAnak(formBaru, indexBaru, true);
 
             container.appendChild(formBaru);
 
@@ -1738,8 +1786,9 @@
             }
         }
 
-        function updateFormAnak(card, index) {
+        function updateFormAnak(card, index, resetUploads = false) {
             card.setAttribute('data-anak-index', index);
+            card.classList.toggle('has-delete-btn', index > 0);
 
             const badge = card.querySelector('.data-anak-badge');
             if (badge) badge.textContent = `DATA ANAK ${index + 1}`;
@@ -1776,19 +1825,19 @@
             const samakanBtn = card.querySelector('.samakan-btn');
             if (samakanBtn) samakanBtn.setAttribute('onclick', 'samakanAlamat(this)');
 
-            prepareUploadFields(card, index);
+            prepareUploadFields(card, index, resetUploads);
         }
 
         function refreshNomorFormAnak() {
             const semuaForm = document.querySelectorAll('.anak-form-card');
 
             semuaForm.forEach((card, index) => {
-                updateFormAnak(card, index);
+                updateFormAnak(card, index, false);
             });
 
             jumlahFormAnak = semuaForm.length;
 
-            const subtitle = document.querySelector('.page-subtitle strong');
+            const subtitle = document.getElementById('anakCountSubtitle');
             if (subtitle) subtitle.textContent = `• ${semuaForm.length} Calon Murid`;
         }
 

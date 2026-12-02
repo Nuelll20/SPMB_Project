@@ -1492,20 +1492,23 @@
 
                 <nav class="topbar-nav">
                     <a class="nav-link active" href="{{ route('dashboard') }}">
-                        <i class=""></i> Dashboard <span class="nav-dot"></span>
+                        Dashboard <span class="nav-dot"></span>
                     </a>
                     <a class="nav-link" href="{{ route('riwayat') }}">
-                        <i class=""></i> Riwayat
+                        Riwayat
+                    </a>
+                    <a class="nav-link" href="{{ route('profil.ortu') }}">
+                        Profil Orang Tua
                     </a>
                     <a class="nav-link" href="{{ route('pusat_bantuan') }}">
-                        <i class=""></i> Pusat Bantuan
+                        Pusat Bantuan
                     </a>
                 </nav>
 
                 <div class="topbar-right">
                     <div class="user-info">
                         <div class="user-name">{{ auth()->user()->name ?? 'Orang Tua' }}</div>
-                        <div class="user-branch">Cabang Global</div>
+                        <div class="user-branch">{{ $orangTua->unit_sekolah ?? 'Unit Kanisius' }}</div>
                     </div>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                         @csrf
@@ -1629,10 +1632,16 @@
                                 }
                             @endphp
 
-                            @if($statusLower === 'pending')
-                                <a href="{{ route('verifikasi.berkas', $siswa->pendaftaran_uid ?? $siswa->uid_pendaftaran ?? $siswa->uid) }}"
+                            @if(in_array($statusLower, ['pending', 'proses', 'rejected', 'ditolak'], true) && !empty($siswa->pendaftaran_uid ?? $siswa->uid_pendaftaran))
+                                <a href="{{ route('verifikasi.berkas', $siswa->pendaftaran_uid ?? $siswa->uid_pendaftaran) }}"
                                     class="btn-verifikasi">
                                     <span class="spin-icon">◌</span> VERIFIKASI BERKAS
+                                </a>
+                            @endif
+
+                            @if($statusLower === 'draft')
+                                <a href="{{ route('form.daftar', ['siswa' => $siswa->uid]) }}" class="btn-verifikasi">
+                                    <i class="fa-solid fa-pen-to-square"></i> LANJUTKAN DRAFT
                                 </a>
                             @endif
 
@@ -1640,7 +1649,8 @@
                                                 @js($statusLower),
                                                 @js($siswa->nama ?? '-'),
                                                 @js($siswa->alasan_penolakan ?? ''),
-                                                @js($siswa->jenis_penolakan ?? '')
+                                                @js($siswa->jenis_penolakan ?? ''),
+                                                @js($siswa->uid ?? '')
                                             )">
                                 {{ strtoupper($statusText) }}
                             </button>
@@ -1815,9 +1825,14 @@
             }
         }
 
-        function handleStatusAction(status, studentName, alasanPenolakan = '', jenisPenolakan = '') {
+        function handleStatusAction(status, studentName, alasanPenolakan = '', jenisPenolakan = '', siswaUid = '') {
             status = String(status || '').toLowerCase().trim();
             jenisPenolakan = String(jenisPenolakan || '').toLowerCase().trim();
+
+            if (status === 'draft' && siswaUid) {
+                window.location.href = `{{ route('form.daftar') }}?siswa=${encodeURIComponent(siswaUid)}`;
+                return;
+            }
 
             if (status === 'rejected' || status === 'ditolak') {
                 const rejectTitle = document.getElementById('rejectTitle');
@@ -1825,7 +1840,7 @@
                 const btnPerbaikiBerkas = document.getElementById('btnPerbaikiBerkas');
 
                 if (rejectTitle) {
-                    rejectTitle.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Berkas ${studentName} Ditolak`;
+                    rejectTitle.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Berkas ${escapeHtml(studentName)} Ditolak`;
                 }
 
                 if (rejectDesc) {
@@ -1833,7 +1848,13 @@
                 }
 
                 if (btnPerbaikiBerkas) {
-                    btnPerbaikiBerkas.style.display = jenisPenolakan === 'batch_penuh' ? 'none' : 'flex';
+                    btnPerbaikiBerkas.href = siswaUid
+                        ? `{{ route('form.daftar') }}?siswa=${encodeURIComponent(siswaUid)}`
+                        : `{{ route('form.daftar') }}`;
+                    btnPerbaikiBerkas.style.display = 'flex';
+                    btnPerbaikiBerkas.textContent = jenisPenolakan === 'batch_penuh'
+                        ? 'Daftar Ulang ke Gelombang Aktif'
+                        : 'Perbaiki Berkas';
                 }
 
                 if (rejModal) {
@@ -2042,6 +2063,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${escapeHtml(data?.nomor_tagihan || 'Invoice SPMB')}</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         @page { size: A4 landscape; margin: 12mm; }
         * { box-sizing: border-box; }

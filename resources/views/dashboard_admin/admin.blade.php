@@ -1560,7 +1560,14 @@
         }
 
         .riwayat-table-wrap {
+            width: 100%;
+            max-width: 100%;
             overflow-x: auto;
+        }
+
+        #page-riwayat .table-card {
+            max-width: 100%;
+            overflow: hidden;
         }
 
         .riwayat-table th,
@@ -1999,25 +2006,26 @@
         <!-- ===== NAVBAR ===== -->
         <nav class="navbar">
             <div class="navbar-inner">
-                <div class="brand-logo-box" id="fallback-logo"><img src="{{ asset('img/E-Kanisius 1.png') }}"
-                        alt="E-Kanisius Logo" style="width:85px; height:auto; object-fit:contain; flex-shrink:0;">
+                <div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">
+                    <div class="brand-logo-box" id="fallback-logo"><img src="{{ asset('img/E-Kanisius 1.png') }}"
+                            alt="E-Kanisius Logo" style="width:85px; height:auto; object-fit:contain; flex-shrink:0;">
+                    </div>
+                    <div class="brand-text">
+                        <div class="brand-name">SAKTI PORTAL</div>
+                        <div class="brand-meta"><span class="dot"></span><span>ADMIN</span><span
+                                class="brand-uid">ID-{{ session('login_id') ?? 'ADM' }}</span></div>
+                    </div>
                 </div>
-                <div class="brand-text">
-                    <div class="brand-name">SAKTI PORTAL</div>
-                    <div class="brand-meta"><span class="dot"></span><span>ADMIN</span><span
-                            class="brand-uid">UID-MOCK-admin-001</span></div>
-                </div>
-                </a>
                 <nav class="nav-links">
                     <button class="nav-link active" id="nav-dashboard" onclick="switchPage('dashboard')">Dashboard <span
-                            class="nav-badge" id="badge-pending">1</span></button>
+                            class="nav-badge" id="badge-pending">0</span></button>
                     <button class="nav-link" id="nav-riwayat" onclick="switchPage('riwayat')"> Riwayat</button>
                     <button class="nav-link" id="nav-bantuan" onclick="switchPage('bantuan')">Pusat Bantuan</button>
                 </nav>
                 <div class="nav-user" onclick="openModal('modal-profile')">
                     <div class="nav-user-text">
-                        <div class="nav-username">Admin JOG-WRO</div>
-                        <div class="nav-branch">JOG-WRO</div>
+                        <div class="nav-username">{{ session('email') ?? 'Admin SPMB' }}</div>
+                        <div class="nav-branch">ADMIN SPMB</div>
                     </div>
                     <i class="fas fa-chevron-down" style="color:var(--gray-400);font-size:.75rem;"></i>
                 </div>
@@ -2039,32 +2047,32 @@
                         <div class="stat-header"><span class="stat-label">Total Pendaftar</span>
                             <div class="stat-icon"><i class="fas fa-users"></i></div>
                         </div>
-                        <div class="stat-number" id="count-total">4</div>
+                        <div class="stat-number" id="count-total">0</div>
                     </div>
                     <div class="stat-card green" onclick="filterTab('approved')">
                         <div class="stat-header"><span class="stat-label">Diterima</span>
                             <div class="stat-icon"><i class="fas fa-circle-check"></i></div>
                         </div>
-                        <div class="stat-number" id="count-approved">1</div>
+                        <div class="stat-number" id="count-approved">0</div>
                     </div>
                     <div class="stat-card red" onclick="filterTab('rejected')">
                         <div class="stat-header"><span class="stat-label">Ditolak</span>
                             <div class="stat-icon"><i class="fas fa-circle-xmark"></i></div>
                         </div>
-                        <div class="stat-number" id="count-rejected">1</div>
+                        <div class="stat-number" id="count-rejected">0</div>
                     </div>
                     <div class="stat-card orange" onclick="filterTab('proses')">
                         <div class="stat-header"><span class="stat-label">Proses Seleksi</span>
                             <div class="stat-icon"><i class="fas fa-rotate spin"></i></div>
                         </div>
-                        <div class="stat-number" id="count-proses">1</div>
+                        <div class="stat-number" id="count-proses">0</div>
                     </div>
                 </div>
 
                 <div class="section-header">
                     <div>
                         <div class="section-title">Pusat Verifikasi</div>
-                        <div class="section-sub">CABANG PENGELOLAAN: <span>JOG-WRO</span></div>
+                        <div class="section-sub">UNIT PENGELOLAAN: <span>SPMB KANISIUS</span></div>
                     </div>
                     <button class="btn-batch" onclick="openModal('modal-batch')"><i class="fas fa-gear"></i> KELOLA
                         BATCH &amp; KUOTA</button>
@@ -2378,10 +2386,7 @@
                             </div>
 
                             <div class="admin-note-card">
-                                <strong>Catatan:</strong> Halaman bantuan ini khusus role admin. Menu ini tidak membuka
-                                akses
-                                publik ke dashboard admin dan tidak mengubah sistem login, register, batch, approve,
-                                atau reject.
+                                <strong>Panduan Keamanan:</strong> Pastikan seluruh dokumen pendaftar diperiksa dengan teliti sebelum menyetujui atau menolak pengajuan, dan selalu klik tombol keluar setelah selesai menggunakan perangkat bersama.
                             </div>
                         </div>
                     </div>
@@ -2389,7 +2394,7 @@
             </section>
         </main>
 
-        <footer>&copy; 2026 SAKTI PORTAL – Sistem Admisi Kanisius Terintegrasi. Dashboard v2.4.0-PROD</footer>
+        <footer>&copy; {{ date('Y') }} SAKTI PORTAL – Sistem Admisi Kanisius Terintegrasi</footer>
     </div>
 
 
@@ -2705,7 +2710,7 @@
                     <div class="form-group">
                         <label class="form-label">Kuota Total</label>
                         <input type="number" class="form-control" id="batch-quota" value="{{ $batch->kuota ?? 100 }}"
-                            min="0">
+                            min="1" max="100000">
                     </div>
 
                     <div class="form-group">
@@ -2832,7 +2837,7 @@
                         class="fas fa-times"></i></button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body" style="display:block;">
                 <div class="riwayat-detail-grid" style="width:100%;">
                     <div class="riwayat-detail-item">
                         <div class="riwayat-detail-label">Nama Siswa</div>
@@ -3013,67 +3018,83 @@
             document.getElementById('badge-pending').innerText = DATA_SISWA.filter(s => s.status === 'proses').length;
         }
 
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
         function renderTable() {
             const tbody = document.getElementById('tableBody');
             tbody.innerHTML = '';
 
+            const q = String(searchQuery || '').toLowerCase().trim();
             let filtered = DATA_SISWA.filter(siswa => {
                 let matchTab = (currentTab === 'semua') || (siswa.status === currentTab);
-                let matchSearch = siswa.nama.toLowerCase().includes(searchQuery.toLowerCase()) || siswa.id.toLowerCase().includes(searchQuery.toLowerCase());
+                let matchSearch = !q
+                    || String(siswa.nama || '').toLowerCase().includes(q)
+                    || String(siswa.id || '').toLowerCase().includes(q)
+                    || String(siswa.nik || '').toLowerCase().includes(q);
                 return matchTab && matchSearch;
             });
 
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align:center; padding:34px; color:#94a3b8; font-weight:700;">
+                            Belum ada data pendaftar yang sesuai dengan filter.
+                        </td>
+                    </tr>
+                `;
+                document.getElementById('paginationInfo').innerText = 'Menampilkan 0 data';
+                return;
+            }
+
             filtered.forEach((siswa, idx) => {
                 let tr = document.createElement('tr');
+                const safeStatus = escapeHtml(siswa.status || 'proses');
 
                 tr.innerHTML = `
             <td>${idx + 1}</td>
 
             <td>
-                <div class="td-name">${siswa.nama}</div>
-                <div class="td-id">${siswa.id}</div>
+                <div class="td-name">${escapeHtml(siswa.nama || '-')}</div>
+                <div class="td-id">${escapeHtml(siswa.id || '-')}</div>
             </td>
 
             <td style="font-family:monospace;">
-                ${siswa.nik}
+                ${escapeHtml(siswa.nik || '-')}
             </td>
 
-            <td>${siswa.tgl}</td>
+            <td>${escapeHtml(siswa.tgl || '-')}</td>
 
             <td>
-                <span class="badge badge-${siswa.status}">
+                <span class="badge badge-${safeStatus}">
                     <span class="badge-dot"></span>
-                    ${siswa.status.toUpperCase()}
+                    ${safeStatus.toUpperCase()}
                 </span>
             </td>
 
             <td>
                 <div class="actions" style="justify-content:flex-end">
-
-                    <!-- Tombol Detail -->
-                    <button class="btn-action"
-                            onclick="viewDetail('${siswa.id}')">
+                    <button class="btn-action js-view-detail" type="button" title="Lihat Detail">
                         <i class="fas fa-eye"></i>
                     </button>
-
-                ${siswa.status === 'approved'
-                        ? `
-            <button class="btn-action"
-                    onclick="window.location.href='${siswa.invoice_url}'"
-                    title="Invoice">
-                <i class="fas fa-file-invoice"></i>
-            </button>
-        `
+                    ${siswa.status === 'approved' && siswa.invoice_url
+                        ? `<a class="btn-action" href="${escapeHtml(siswa.invoice_url)}" title="Invoice"><i class="fas fa-file-invoice"></i></a>`
                         : ''
                     }
-
                 </div>
             </td>
         `;
 
+                tr.querySelector('.js-view-detail')?.addEventListener('click', () => viewDetail(siswa.id));
                 tbody.appendChild(tr);
             });
-            document.getElementById('paginationInfo').innerText = filtered.length > 0 ? `Showing 1 to ${filtered.length} of ${filtered.length} entries` : 'Showing 0 to 0 of 0 entries';
+            document.getElementById('paginationInfo').innerText = `Menampilkan 1–${filtered.length} dari ${filtered.length} pendaftar`;
         }
 
         function formatTanggalAdmin(value) {
@@ -3167,30 +3188,31 @@
 
             filtered.forEach((item, idx) => {
                 const tr = document.createElement('tr');
+                const safeStatus = escapeHtml(item.status || 'proses');
                 const invoiceButton = item.invoice_url
-                    ? `<button class="btn-action" onclick="window.location.href='${item.invoice_url}'" title="Buka Invoice"><i class="fas fa-file-invoice"></i></button>`
+                    ? `<a class="btn-action" href="${escapeHtml(item.invoice_url)}" title="Buka Invoice"><i class="fas fa-file-invoice"></i></a>`
                     : '';
 
                 tr.innerHTML = `
                     <td>${idx + 1}</td>
                     <td>
-                        <div class="td-name">${item.nama || '-'}</div>
-                        <div class="td-id">${item.id || '-'}</div>
+                        <div class="td-name">${escapeHtml(item.nama || '-')}</div>
+                        <div class="td-id">${escapeHtml(item.id || '-')}</div>
                     </td>
-                    <td>${item.nama_batch || 'Tanpa Batch'}</td>
-                    <td>${formatTanggalAdmin(item.tanggal_submit)}</td>
-                    <td>${formatTanggalAdmin(item.tanggal_verifikasi)}</td>
-                    <td>${item.diverifikasi_oleh || '-'}</td>
+                    <td>${escapeHtml(item.nama_batch || 'Tanpa Batch')}</td>
+                    <td>${escapeHtml(formatTanggalAdmin(item.tanggal_submit))}</td>
+                    <td>${escapeHtml(formatTanggalAdmin(item.tanggal_verifikasi))}</td>
+                    <td>${escapeHtml(item.diverifikasi_oleh || '-')}</td>
                     <td>
-                        <span class="badge badge-${item.status || 'proses'}">
+                        <span class="badge badge-${safeStatus}">
                             <span class="badge-dot"></span>
-                            ${(item.status_label || item.status || '-').toUpperCase()}
+                            ${escapeHtml((item.status_label || item.status || '-').toUpperCase())}
                         </span>
                     </td>
-                    <td class="riwayat-total">${formatRupiah(item.total_tagihan)}</td>
+                    <td class="riwayat-total">${escapeHtml(formatRupiah(item.total_tagihan))}</td>
                     <td>
                         <div class="actions" style="justify-content:flex-end">
-                            <button class="btn-action" onclick="viewRiwayatDetail('${item.pendaftaran_uid}')" title="Detail Riwayat">
+                            <button type="button" class="btn-action js-view-riwayat" title="Detail Riwayat">
                                 <i class="fas fa-eye"></i>
                             </button>
                             ${invoiceButton}
@@ -3198,10 +3220,11 @@
                     </td>
                 `;
 
+                tr.querySelector('.js-view-riwayat')?.addEventListener('click', () => viewRiwayatDetail(item.pendaftaran_uid));
                 tbody.appendChild(tr);
             });
 
-            if (info) info.innerText = `Showing 1 to ${filtered.length} of ${filtered.length} entries`;
+            if (info) info.innerText = `Menampilkan 1–${filtered.length} dari ${filtered.length} riwayat`;
         }
 
         function viewRiwayatDetail(pendaftaranUid) {
@@ -3455,7 +3478,20 @@
             color:black;
         ">
             <strong>Alasan Penolakan :</strong><br><br>
-            ${siswa.alasan_rejected || '-'}
+            ${escapeHtml(siswa.alasan_rejected || '-')}
+        </div>
+    `;
+            } else {
+                controlPanel.innerHTML = `
+        <div style="
+            background:#64748b;
+            padding:15px;
+            border-radius:14px;
+            color:white;
+            font-weight:700;
+            text-align:center;
+        ">
+            STATUS DRAFT (BELUM DIKIRIM)
         </div>
     `;
             }
@@ -3517,8 +3553,13 @@
                 const alasanEl = document.getElementById('reject-alasan');
                 const alasan = (alasanEl?.value || '').trim();
 
-                if (!alasan) {
-                    showToast('Alasan penolakan wajib diisi.', 'error');
+                if (!alasan || alasan.length < 5) {
+                    showToast('Alasan penolakan wajib diisi minimal 5 karakter.', 'error');
+                    return;
+                }
+
+                if (alasan.length > 255) {
+                    showToast('Alasan penolakan maksimal 255 karakter.', 'error');
                     return;
                 }
 
@@ -3553,7 +3594,7 @@
                 body: JSON.stringify(payload)
             })
                 .then(async response => {
-                    const data = await response.json();
+                    const data = await response.json().catch(() => ({}));
 
                     if (!response.ok || !data.success) {
                         throw new Error(data.message || 'Proses verifikasi gagal.');
@@ -3646,9 +3687,12 @@
 
         function downloadFileToComputer() {
             if (!activeDownloadUrl) return;
+            const urlPath = activeDownloadUrl.split('?')[0];
+            const extMatch = urlPath.match(/\.([a-zA-Z0-9]+)$/);
+            const ext = extMatch ? extMatch[1].toLowerCase() : 'pdf';
             const virtualAnchor = document.createElement('a');
             virtualAnchor.href = activeDownloadUrl;
-            virtualAnchor.download = `dokumen_${activeDownloadName}_${selectedSiswaId}.jpg`;
+            virtualAnchor.download = `dokumen_${activeDownloadName}_${selectedSiswaId}.${ext}`;
             virtualAnchor.target = '_blank';
             document.body.appendChild(virtualAnchor);
             virtualAnchor.click();
@@ -3816,12 +3860,14 @@
 
             showToast('Data batch dimuat ke form. Edit lalu klik Simpan.', 'success');
         }
+        const BATCH_DELETE_URL_TEMPLATE = @json(route('admin.batch.delete', ['uid' => '__UID__']));
+
         function deleteBatch(uid) {
             if (!confirm('Yakin ingin menghapus batch ini?')) {
                 return;
             }
 
-            fetch(`/admin/batch/${uid}`, {
+            fetch(BATCH_DELETE_URL_TEMPLATE.replace('__UID__', encodeURIComponent(uid)), {
                 method: 'DELETE',
                 headers: {
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
@@ -3829,7 +3875,7 @@
                 }
             })
                 .then(async response => {
-                    const data = await response.json();
+                    const data = await response.json().catch(() => ({}));
 
                     if (!response.ok || !data.success) {
                         throw new Error(data.message || 'Gagal menghapus batch.');
@@ -3846,7 +3892,7 @@
                         document.getElementById('batch-name').value = '';
                         document.getElementById('batch-open').value = '';
                         document.getElementById('batch-close').value = '';
-                        document.getElementById('batch-quota').value = 0;
+                        document.getElementById('batch-quota').value = 50;
                         document.getElementById('batch-status').value = '0';
                     }
 
@@ -3863,7 +3909,7 @@
             document.getElementById('batch-name').value = '';
             document.getElementById('batch-open').value = '';
             document.getElementById('batch-close').value = '';
-            document.getElementById('batch-quota').value = 0;
+            document.getElementById('batch-quota').value = 50;
             document.getElementById('batch-status').value = '1';
 
             document.querySelectorAll('.batch-row').forEach(row => {

@@ -97,7 +97,7 @@
             display: flex;
             align-items: center;
             gap: 12px;
-            min-width: 245px;
+            flex-shrink: 0;
         }
         .brand-logo {
             width: 86px;
@@ -142,8 +142,9 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 6px;
             flex: 1;
+            min-width: 0;
         }
         .topnav a,
         .topnav button {
@@ -156,14 +157,17 @@
             font-weight: 900;
             text-decoration: none;
             cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
         }
-        .topnav .active { color: var(--primary); }
+        .topnav .active { color: var(--primary); background: #eef4fb; }
         .topnav i { margin-right: 6px; opacity: .75; }
         .userbox {
             display: flex;
             align-items: center;
             gap: 14px;
             margin-left: auto;
+            flex-shrink: 0;
         }
         .user-meta { text-align: right; line-height: 1.15; }
         .user-name { font-size: 12px; font-weight: 900; color: #0d2e56; }
@@ -810,24 +814,24 @@
                 </div>
                 <div>
                     <div class="brand-title">SAKTI PORTAL</div>
-                    <div class="brand-sub"><span class="pill-mini">KEPSEK</span><span>UID-001</span></div>
+                    <div class="brand-sub"><span class="pill-mini">KEPSEK</span><span>ID-{{ session('login_id') ?? 'KS' }}</span></div>
                 </div>
             </div>
 
             <nav class="topnav">
-                <button type="button" class="active" onclick="switchTab('terkini')"><i class=""></i>Dashboard</button>
-                <button type="button" onclick="scrollToStudentReport()"><i class=""></i>Laporan</button>
-                 <button type="button" onclick="switchTab('staf')"><i class=""></i>Atur staf admin</button>
-                <button type="button" onclick="switchTab('invoice')"><i class=""></i>Invoice & TTD</button>
+                <button type="button" class="active" data-nav-tab="terkini" onclick="switchTab('terkini')">Dashboard</button>
+                <button type="button" data-nav-tab="laporan" onclick="scrollToStudentReport()">Laporan</button>
+                <button type="button" data-nav-tab="staf" onclick="switchTab('staf')">Atur Staf Admin</button>
+                <button type="button" data-nav-tab="invoice" onclick="switchTab('invoice')">Invoice &amp; TTD</button>
             </nav>
 
             <div class="userbox">
                 <div class="user-meta">
-                    <div class="user-name">Kepsek JOG-WRO</div>
-                    <div class="user-branch">JOG-WRO</div>
+                    <div class="user-name">{{ session('email') ?? 'Kepala Sekolah' }}</div>
+                    <div class="user-branch">KEPALA SEKOLAH</div>
                 </div>
                 <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display:none;">@csrf</form>
-                <button type="button" class="logout" onclick="document.getElementById('logout-form').submit()" title="Logout">
+                <button type="button" class="logout" onclick="if(confirm('Yakin ingin keluar dari sesi Kepala Sekolah?')) document.getElementById('logout-form').submit()" title="Logout">
                     <i class="fa-solid fa-arrow-right-from-bracket"></i>
                 </button>
             </div>
@@ -836,15 +840,14 @@
         <main class="hero-card">
             <div class="hero-header">
                 <div>
-                    <h1>Executive Dashboard</h1>
+                    <h1>Dashboard Kepala Sekolah</h1>
                     <div class="tabs">
-                        <span class="eyebrow">JOG-WRO • ANALYTICS</span>
+                        <span class="eyebrow">RINGKASAN ADMISI SPMB</span>
                         <button type="button" class="tab-btn active" data-tab="terkini" onclick="switchTab('terkini')">Terkini</button>
                         <button type="button" class="tab-btn" data-tab="staf" onclick="switchTab('staf')">Staf SPMB</button>
-                        <button type="button" class="tab-btn" data-tab="invoice" onclick="switchTab('invoice')">Invoice & TTD</button>
+                        <button type="button" class="tab-btn" data-tab="invoice" onclick="switchTab('invoice')">Invoice &amp; TTD</button>
                     </div>
                 </div>
-                <div class="brain-icon"><i class="fa-solid fa-brain"></i></div>
             </div>
 
             @if(session('success'))
@@ -857,7 +860,7 @@
             <section class="tab-panel active" id="tab-terkini">
                 <div class="grid-2">
                     <div class="ai-card">
-                        <div class="small-label">Prediksi Keterisian (AI Engine)</div>
+                        <div class="small-label">Keterisian Kuota Batch Aktif</div>
                         <div class="seat-number">
                             <strong>{{ $metrics['active_batch_total'] ?? 0 }}</strong>
                             <span>/ {{ $metrics['quota'] ?: 0 }} Kursi</span>
@@ -1005,7 +1008,7 @@
             <section class="tab-panel" id="tab-invoice">
                 <div class="invoice-grid">
                     <div class="invoice-column">
-                        <h3><span class="ico-orange"><i class="fa-regular fa-clock"></i></span> Antrian Persetujuan</h3>
+                        <h3><span class="ico-orange"><i class="fa-solid fa-clock"></i></span> Antrian Persetujuan</h3>
                         <p>Menunggu tanda tangan Anda</p>
                         <div class="invoice-filter-card">
                             <label>Pilih siswa approved dari Admin</label>
@@ -1131,6 +1134,7 @@
 
         function switchTab(tab) {
             document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
+            document.querySelectorAll('.topnav [data-nav-tab]').forEach(btn => btn.classList.toggle('active', btn.dataset.navTab === tab));
             document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.toggle('active', panel.id === `tab-${tab}`));
         }
 
@@ -1264,6 +1268,11 @@
                 return;
             }
 
+            if (invoiceData.items.some(item => item.qty < 1 || item.nominal < 0) || invoiceData.diskon < 0) {
+                showToast('Qty minimal 1, nominal dan diskon tidak boleh negatif.');
+                return;
+            }
+
             button.disabled = true;
             button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Memfinalkan...';
 
@@ -1276,13 +1285,13 @@
                         'X-CSRF-TOKEN': csrfToken
                     },
                     body: JSON.stringify({
-                        catatan_kepsek: catatan,
+                        catatan_kepsek: catatan.slice(0, 255),
                         diskon: invoiceData.diskon,
                         items: invoiceData.items
                     })
                 });
 
-                const result = await response.json();
+                const result = await response.json().catch(() => ({}));
                 if (!response.ok || !result.success) throw new Error(result.message || 'Gagal menyetujui invoice.');
 
                 const card = document.getElementById(`invoice-card-${uid}`);
@@ -1300,7 +1309,13 @@
         document.addEventListener('DOMContentLoaded', () => {
             const params = new URLSearchParams(window.location.search);
             const tab = params.get('tab');
-            if (['terkini', 'staf', 'invoice'].includes(tab)) switchTab(tab);
+            const hasStaffErrors = @json($errors->hasAny(['nama', 'email', 'password']));
+
+            if (['terkini', 'staf', 'invoice'].includes(tab)) {
+                switchTab(tab);
+            } else if (hasStaffErrors) {
+                switchTab('staf');
+            }
 
             document.querySelectorAll('[data-invoice-card]').forEach(card => {
                 recalculateInvoice(card.dataset.invoiceCard);

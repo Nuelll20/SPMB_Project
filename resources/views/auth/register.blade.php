@@ -790,6 +790,19 @@
                 }
             });
 
+            // Check email format
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            if (emailInput.value.trim() && !emailRegex.test(emailInput.value.trim())) {
+                emailInput.classList.add('is-invalid');
+                hasErr = true;
+            }
+
+            // Check password min 8 chars
+            if (pwdInput.value.length > 0 && pwdInput.value.length < 8) {
+                pwdInput.classList.add('is-invalid');
+                hasErr = true;
+            }
+
             // Check password match
             if (pwdInput.value !== pwdConfirmInput.value) {
                 pwdConfirmInput.classList.add('is-invalid');
@@ -797,15 +810,13 @@
                 hasErr = true;
             }
 
-            // Check strength min
-            if (pwdInput.value.length > 0 && getStrength(pwdInput.value) < 1) {
-                pwdInput.classList.add('is-invalid');
-                hasErr = true;
-            }
-
             if (hasErr) {
                 e.preventDefault();
-                showToast('⚠️ Lengkapi semua field dengan benar.');
+                showToast(
+                    pwdInput.value.length > 0 && pwdInput.value.length < 8
+                        ? '⚠️ Password minimal 8 karakter.'
+                        : '⚠️ Lengkapi semua field dengan benar.'
+                );
                 return;
             }
 

@@ -720,20 +720,21 @@
             setTimeout(() => toast.classList.remove('show'), duration);
         }
 
-        // Show toast for Laravel validation errors (optional)
         @if ($errors->any())
             showToast('⚠️ Periksa kembali email atau password kamu.');
         @endif
-document.addEventListener("DOMContentLoaded", function () {
-    // Cek apakah ada session flash 'success_logout' dari Laravel
-    @if(session('success_logout'))
-        // Panggil fungsi toast bawaan template kamu di sini
-        toast('info', '<i class="fas fa-info-circle"></i> {{ session("success_logout") }}');
-        
-        // Atau kalau pakai alert bawaan browser buat testing:
-        // alert('{{ session("success_logout") }}');
-    @endif
-});
+
+        @if (session('success'))
+            showToast(@js('✅ ' . session('success')), 4500);
+        @endif
+
+        @if (session('error'))
+            showToast(@js('⚠️ ' . session('error')), 4500);
+        @endif
+
+        @if (session('success_logout'))
+            showToast(@js('ℹ️ ' . session('success_logout')), 3500);
+        @endif
         /* ============================================================
            9. INPUT FOCUS: remove invalid class when user starts typing
         ============================================================ */

@@ -122,10 +122,14 @@ class DashboardOrtuController extends Controller
         if ($batch) {
             $jumlahPendaftar = DB::table('pendaftaran')
                 ->where('id_batch_pendaftaran', $batch->uid)
+                ->whereNotIn('status_pendaftaran', ['rejected', 'draft'])
                 ->count();
 
             $sisaKuota = max(0, (int) $batch->kuota - $jumlahPendaftar);
-            $batchAktif = $sisaKuota > 0;
+            $today = now()->toDateString();
+            $withinWindow = (empty($batch->tanggal_buka) || $today >= $batch->tanggal_buka)
+                && (empty($batch->tanggal_tutup) || $today <= $batch->tanggal_tutup);
+            $batchAktif = $sisaKuota > 0 && $withinWindow;
         }
 
         return view('dashboard_user.dashboard_ortu', compact(
