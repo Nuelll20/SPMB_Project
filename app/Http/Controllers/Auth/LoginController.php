@@ -114,6 +114,19 @@ class LoginController extends Controller
             ->withInput($request->only('email'));
     }
 
+    public function forgotPasswordNotice(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+        ]);
+
+        return back()
+            ->withErrors([
+                'email' => 'Fitur reset password via email belum aktif. Silakan hubungi panitia SPMB.',
+            ])
+            ->withInput($request->only('email'));
+    }
+
     public function logout(Request $request)
     {
         if (auth()->check()) {

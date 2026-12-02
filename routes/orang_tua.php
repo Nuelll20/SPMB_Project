@@ -31,9 +31,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/riwayat', [RiwayatController::class, 'index'])
         ->name('riwayat');
 
-    Route::get('/pusat-bantuan', function () {
-        return view('dashboard_user.pusat_bantuan');
-    })->name('pusat_bantuan');
+    Route::view('/pusat-bantuan', 'dashboard_user.pusat_bantuan')
+        ->name('pusat_bantuan');
 
     Route::get(
         '/berkas/{uid}/lihat/{filename?}',

@@ -16,13 +16,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [RegisterController::class, 'store'])
         ->name('register.store');
 
-    Route::get('/forgot-password', function () {
-        return view('auth.forgot_pass');
-    })->name('password.request');
+    Route::view('/forgot-password', 'auth.forgot_pass')
+        ->name('password.request');
 
-    Route::post('/forgot-password', function () {
-        return 'Fitur send email/proses reset password belum didefinisikan.';
-    })->name('password.email');
+    Route::post('/forgot-password', [LoginController::class, 'forgotPasswordNotice'])
+        ->name('password.email');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])

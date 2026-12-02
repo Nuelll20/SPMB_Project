@@ -476,12 +476,12 @@
             <!-- Header -->
             <div class="header anim-child">
                 <div class="brand-ekanisius">
-                    <img src="{{ asset('img/logo-ekanisius.png') }}" alt="E-Kanisius Logo">
+                    <img src="{{ asset('img/image 1 (1).png') }}" alt="E-Kanisius Logo">
                     <span class="brand-name">E-Kanisius</span>
                 </div>
                 <div class="header-divider"></div>
                 <div class="brand-sakti">
-                    <img src="{{ asset('img/logo-sakti.png') }}" alt="SAKTI Logo">
+                    <img src="{{ asset('img/E-Kanisius 1.png') }}" alt="SAKTI Logo">
                     <div class="sakti-text">
                         <span class="sakti-title">SAKTI</span>
                         <span class="sakti-subtitle">Sistem Admisi<br>Kanisius Terintegrasi</span>
