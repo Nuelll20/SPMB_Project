@@ -3,6 +3,9 @@ set -e
 
 PORT="${PORT:-8080}"
 
+# Pastikan hanya mpm_prefork yang aktif di Apache
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
+
 # Konfigurasi port Apache sesuai env PORT dari platform PaaS (Railway / Render)
 sed -ri "s/Listen [0-9]+/Listen ${PORT}/g" /etc/apache2/ports.conf
 sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/g" /etc/apache2/sites-available/000-default.conf
