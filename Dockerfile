@@ -15,8 +15,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         xml \
         zip \
         opcache \
-    && mkdir -p /etc/mysql/conf.d \
-    && printf "[client]\nssl-verify-server-cert=0\n" > /etc/mysql/conf.d/99-client-ssl.cnf \
+    && mkdir -p /etc/mysql/conf.d /etc/mysql/mariadb.conf.d \
+    && printf "[client]\nssl-verify-server-cert=0\n\n[client-mariadb]\nssl-verify-server-cert=0\n" > /etc/mysql/conf.d/99-client-ssl.cnf \
+    && printf "[client]\nssl-verify-server-cert=0\n\n[client-mariadb]\nssl-verify-server-cert=0\n" > /etc/mysql/mariadb.conf.d/99-client-ssl.cnf \
     && printf "[client]\nssl-verify-server-cert=0\n" > /root/.my.cnf \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
