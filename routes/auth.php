@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use Illuminate\Support\Facades\Route;
 
@@ -18,12 +19,19 @@ Route::middleware('guest')->group(function () {
         ->middleware('throttle:20,1')
         ->name('register.store');
 
-    Route::view('/forgot-password', 'auth.forgot_pass')
+    Route::get('/forgot-password', [PasswordResetController::class, 'showForgotForm'])
         ->name('password.request');
 
-    Route::post('/forgot-password', [LoginController::class, 'forgotPasswordNotice'])
-        ->middleware('throttle:20,1')
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])
+        ->middleware('throttle:10,1')
         ->name('password.email');
+
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])
+        ->name('password.reset');
+
+    Route::post('/reset-password', [PasswordResetController::class, 'resetPassword'])
+        ->middleware('throttle:10,1')
+        ->name('password.update');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])

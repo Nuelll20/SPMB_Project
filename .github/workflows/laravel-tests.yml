@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - refactor/spmb-cleanup
+      - 'feat/*'
   pull_request:
     branches:
       - main
