@@ -493,8 +493,8 @@
             <div class="success-box anim-child" id="successBox">
                 <span class="success-icon">✉️</span>
                 <div class="success-text">
-                    <p>Link reset password terkirim!</p>
-                    <p>Cek inbox email kamu. Jika tidak ada, cek folder spam.</p>
+                    <p>Permintaan reset password diproses!</p>
+                    <p>{{ session('status', 'Cek inbox email kamu. Jika tidak ada, cek folder spam.') }}</p>
                 </div>
             </div>
 
@@ -502,21 +502,10 @@
             <form method="POST" action="{{ route('password.email') }}" id="forgotForm" novalidate>
                 @csrf
 
-                <h2 class="form-title anim-child">Reset Your Password</h2>
+                <h2 class="form-title anim-child">Lupa Password</h2>
                 <p class="form-desc anim-child">
-                    Enter your email and we'll send you a link to reset your password.
+                    Masukkan email akun orang tua yang terdaftar, dan kami akan mengirimkan link untuk mengatur ulang password Anda.
                 </p>
-
-                <!-- Session Status (Laravel success message) -->
-                @if (session('status'))
-                    <script>
-                        document.addEventListener('DOMContentLoaded', () => {
-                            document.getElementById('successBox').classList.add('show');
-                            document.getElementById('forgotForm').style.display = 'none';
-                            document.getElementById('resendWrap').classList.add('show');
-                        });
-                    </script>
-                @endif
 
                 <!-- Email -->
                 <div class="form-group anim-child">
@@ -545,18 +534,27 @@
 
                 <!-- Back to Login -->
                 <div class="login-section anim-child">
-                    <span>have an account ? </span>
-                    <a href="{{ route('login') }}">Login Here</a>
+                    <span>Sudah punya akun? </span>
+                    <a href="{{ route('login') }}">Masuk di sini</a>
                 </div>
 
+            </form>
+
+            <!-- Hidden form for real resend -->
+            <form method="POST" action="{{ route('password.email') }}" id="resendForm" style="display:none;">
+                @csrf
+                <input type="hidden" name="email" value="{{ session('reset_email', old('email', '')) }}">
             </form>
 
             <!-- Resend countdown (shown after success) -->
             <div class="resend-wrap" id="resendWrap">
                 <span>Tidak menerima email? </span>
-                <button class="resend-btn" id="resendBtn" onclick="resendEmail()">
+                <button type="button" class="resend-btn" id="resendBtn" onclick="resendEmail()">
                     Kirim ulang (<span id="countdown">60</span>s)
                 </button>
+                <div style="margin-top: 16px;">
+                    <a href="{{ route('login') }}" style="color: var(--navy); font-weight: 600; text-decoration: none;">← Kembali ke Halaman Login</a>
+                </div>
             </div>
 
         </div>
@@ -712,11 +710,16 @@
 
         function resendEmail() {
             const resendBtn = document.getElementById('resendBtn');
-            resendBtn.classList.remove('active');
-            resendBtn.innerHTML = 'Kirim ulang (<span id="countdown">60</span>s)';
-            showToast('📧 Email dikirim ulang!');
-            startCountdown();
-            // In real app: submit form via fetch/ajax here
+            const resendForm = document.getElementById('resendForm');
+            if (!resendBtn.classList.contains('active')) return;
+            const resendEmailInput = resendForm?.querySelector('input[name="email"]');
+            if (resendForm && resendEmailInput && resendEmailInput.value.trim() !== '') {
+                resendBtn.disabled = true;
+                resendBtn.textContent = 'Mengirim ulang...';
+                resendForm.submit();
+            } else {
+                window.location.href = '{{ route('password.request') }}';
+            }
         }
 
         /* ============================================================
