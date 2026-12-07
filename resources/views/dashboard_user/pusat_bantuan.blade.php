@@ -579,7 +579,7 @@
                 <div class="topbar-right">
                     <div class="user-info">
                         <div class="user-name">{{ auth()->user()->name ?? 'Orang Tua' }}</div>
-                        <div class="user-branch">Cabang Global</div>
+                        <div class="user-branch">{{ app(\App\Services\OrangTuaResolver::class)->current()?->unit_sekolah ?? 'Unit Kanisius' }}</div>
                     </div>
                     <form id="logout-form" action="{{ route('logout') }}" method="POST" style="display: none;">
                         @csrf

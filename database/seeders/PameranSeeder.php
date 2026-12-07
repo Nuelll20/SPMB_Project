@@ -91,11 +91,11 @@ class PameranSeeder extends Seeder
             return;
         }
 
-        $profilExists = DB::table('orang_tua')
+        $profil = DB::table('orang_tua')
             ->where('user_id', $user->id)
-            ->exists();
+            ->first();
 
-        if (! $profilExists) {
+        if (! $profil) {
             DB::table('orang_tua')->insert([
                 'user_id' => $user->id,
                 'nama' => 'Budi Santoso (Demo)',
@@ -106,6 +106,10 @@ class PameranSeeder extends Seeder
                 'unit_sekolah' => 'SD Kanisius',
                 'jumlah_anak' => 2,
             ]);
+        } elseif ((float) $profil->gaji === 6500000.0) {
+            DB::table('orang_tua')
+                ->where('uid', $profil->uid)
+                ->update(['gaji' => 7500000]);
         }
     }
 

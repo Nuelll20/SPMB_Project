@@ -331,9 +331,10 @@
         }
 
         select.form-control {
-            appearance: none;
-            -webkit-appearance: none;
-            -moz-appearance: none;
+            appearance: none !important;
+            -webkit-appearance: none !important;
+            -moz-appearance: none !important;
+            background-image: none !important;
             cursor: pointer;
             padding-right: 44px;
             position: relative;
@@ -736,12 +737,15 @@
                     <div class="form-group required">
                         <label class="form-label">Rentang Penghasilan</label>
                         <div class="select-wrapper">
-                            @php($penghasilanValue = old('penghasilan', $orangTua->gaji ?? ''))
+                            @php
+                                $penghasilanRaw = old('penghasilan', $orangTua->gaji ?? '');
+                                $penghasilanNum = is_numeric($penghasilanRaw) ? (float) $penghasilanRaw : null;
+                            @endphp
                             <select name="penghasilan" class="form-control" required>
-                                <option value="" {{ $penghasilanValue == '' ? 'selected' : '' }} disabled>Pilih Rentang Gaji</option>
-                                <option value="4000000" {{ (string)$penghasilanValue == '4000000.00' || (string)$penghasilanValue == '4000000' ? 'selected' : '' }}>&lt; Rp 5.000.000</option>
-                                <option value="7500000" {{ (string)$penghasilanValue == '7500000.00' || (string)$penghasilanValue == '7500000' ? 'selected' : '' }}>Rp 5.000.000 - Rp 10.000.000</option>
-                                <option value="12000000" {{ (string)$penghasilanValue == '12000000.00' || (string)$penghasilanValue == '12000000' ? 'selected' : '' }}>&gt; Rp 10.000.000</option>
+                                <option value="" {{ $penghasilanNum === null ? 'selected' : '' }} disabled>Pilih Rentang Gaji</option>
+                                <option value="4000000" {{ $penghasilanNum !== null && $penghasilanNum < 5000000 ? 'selected' : '' }}>&lt; Rp 5.000.000</option>
+                                <option value="7500000" {{ $penghasilanNum !== null && $penghasilanNum >= 5000000 && $penghasilanNum <= 10000000 ? 'selected' : '' }}>Rp 5.000.000 - Rp 10.000.000</option>
+                                <option value="12000000" {{ $penghasilanNum !== null && $penghasilanNum > 10000000 ? 'selected' : '' }}>&gt; Rp 10.000.000</option>
                             </select>
                             <div class="select-icon"><i class="fa-solid fa-chevron-down"></i></div>
                         </div>

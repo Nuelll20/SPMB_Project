@@ -184,8 +184,8 @@
         .report-table tr:nth-child(even) td { background: #f8fbff; }
 
         .center { text-align: center; }
-        .status { font-weight: 900; text-transform: uppercase; color: #053b70; }
-        .money { font-weight: 800; white-space: nowrap; }
+        .status { font-weight: 900; text-transform: uppercase; color: #053b70; white-space: nowrap; hyphens: none; }
+        .money { font-weight: 800; white-space: nowrap; hyphens: none; padding-right: 10px; }
         .cell-main { font-weight: 800; color: #092f59; }
         .cell-sub { margin-top: 3px; color: #52677f; font-size: 9.2px; line-height: 1.35; }
         .address { margin-top: 5px; color: #102a43; font-size: 9.4px; line-height: 1.38; }

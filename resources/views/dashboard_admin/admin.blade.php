@@ -299,7 +299,9 @@
         main {
             position: relative;
             z-index: 1;
-            max-width: 1400px;
+            width: 100%;
+            max-width: min(1400px, 100%);
+            min-width: 0;
             margin: 0 auto;
             padding: 32px 28px 48px;
             flex: 1;
@@ -3683,7 +3685,12 @@
             document.getElementById('modal-file-preview').classList.add('open');
         }
 
-        function closeFilePreview() { document.getElementById('modal-file-preview').classList.remove('open'); }
+        function closeFilePreview() {
+            const modal = document.getElementById('modal-file-preview');
+            if (modal) modal.classList.remove('open');
+            const container = document.querySelector('#modal-file-preview .preview-container');
+            if (container) container.innerHTML = '';
+        }
 
         function downloadFileToComputer() {
             if (!activeDownloadUrl) return;
