@@ -722,7 +722,9 @@
                     <div class="form-group required">
                         <label class="form-label">Pendidikan Terakhir</label>
                         <div class="select-wrapper">
-                            @php($pendidikanValue = old('pendidikan', $orangTua->pendidikan ?? 'S1'))
+                            @php
+                                $pendidikanValue = old('pendidikan', $orangTua->pendidikan ?? 'S1');
+                            @endphp
                             <select name="pendidikan" class="form-control" required>
                                 <option value="SMA" {{ $pendidikanValue == 'SMA' ? 'selected' : '' }}>SMA / Sederajat</option>
                                 <option value="D3" {{ $pendidikanValue == 'D3' ? 'selected' : '' }}>D3 / Diploma</option>
@@ -771,7 +773,9 @@
                     <div class="form-group required">
                         <label class="form-label">Unit Sekolah Tujuan</label>
                         <div class="select-wrapper">
-                            @php($unitValue = old('unit_sekolah', $orangTua->unit_sekolah ?? 'TK Wirobrajan'))
+                            @php
+                                $unitValue = old('unit_sekolah', $orangTua->unit_sekolah ?? 'TK Wirobrajan');
+                            @endphp
                             <select name="unit_sekolah" class="form-control" required>
                                 <option value="TK Wirobrajan" {{ $unitValue == 'TK Wirobrajan' ? 'selected' : '' }}>TK Wirobrajan</option>
                                 <option value="SD Kanisius" {{ $unitValue == 'SD Kanisius' ? 'selected' : '' }}>SD Kanisius Hati Kudus</option>
